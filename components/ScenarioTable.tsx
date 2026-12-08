@@ -16,6 +16,9 @@ function majorityStatus(step: ScenarioStep): { label: ReactNode; color: string }
   if (left >= step.majorityThreshold) {
     return { label: `Left bloc governs (+${left - step.majorityThreshold})`, color: BLOCS[1].color.light };
   }
+  if ((blocSeats.TOP ?? 0) === 0) {
+    return { label: "Hung Parliament: no bloc reaches a majority", color: "#737373" };
+  }
   return {
     label: (
       <>
@@ -86,8 +89,11 @@ export default function ScenarioTable({
   steps,
   firstColumnLabel = "Change",
   baseline,
+  label = "Scenario seat table",
 }: {
   steps: ScenarioStep[];
+  /** Accessible name for the scrollable table region. */
+  label?: string;
   firstColumnLabel?: string;
   /** Today's real preliminary result, shown as a distinct first row so each
    * scenario row's shift (including which bloc-total columns actually
@@ -96,7 +102,12 @@ export default function ScenarioTable({
   baseline?: ScenarioStep;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-black/10 dark:border-white/10">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+      className="overflow-x-auto rounded-lg border border-black/10 dark:border-white/10"
+    >
       <table className="w-full min-w-[820px] text-sm">
         <thead>
           <tr className="border-b border-black/10 bg-black/[0.02] text-left text-xs uppercase tracking-wide text-neutral-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-400">
