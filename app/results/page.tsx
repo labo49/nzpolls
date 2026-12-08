@@ -58,7 +58,7 @@ export default function ResultsPage() {
     majorityThreshold: baseline.majorityThreshold,
     overhangSeats: totalOverhangSeats(baselineSeats),
   };
-  const { groups, compound, highlightedElectorates, leftMajorityPath } = computeElectionScenarios(
+  const { groups, compound, highlightedElectorates, leftMajorityPath, topBelowThreshold } = computeElectionScenarios(
     data.partyVote.results,
     data.electorates
   );
@@ -176,6 +176,18 @@ export default function ResultsPage() {
           </div>
         )}
       </section>
+
+      {topBelowThreshold && (
+        <section className="mb-10">
+          <h2
+            id="top-below-threshold"
+            className="mb-3 scroll-mt-20 text-xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50"
+          >
+            {topBelowThreshold.title}
+          </h2>
+          <ScenarioGroupSection group={topBelowThreshold} baseline={baselineStep} showTitle={false} />
+        </section>
+      )}
 
       <section className="mb-10">
         <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">

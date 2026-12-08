@@ -1,4 +1,4 @@
-import { computeBlocSeats } from "./blocs";
+import { BLOCS, computeBlocSeats } from "./blocs";
 import { computeSeats, houseSize, majorityThreshold, totalOverhangSeats, type SeatResult } from "./seats";
 import { nationalTurnoutEstimate } from "./turnoutEstimates";
 import type { PartyCode } from "./parties";
@@ -179,6 +179,9 @@ export interface ElectionScenarios {
    * to actually govern? Null if no close NAT-vs-Labour race exists to
    * combine with a party-vote swing. */
   leftMajorityPath: ScenarioGroup | null;
+  /** A counterfactual, not a special-votes scenario: what if TOP had
+   * missed the 5% threshold? Null when TOP has no party vote in the data. */
+  topBelowThreshold: ScenarioGroup | null;
 }
 
 /**
@@ -520,5 +523,99 @@ export function computeElectionScenarios(
     }
   }
 
-  return { groups, compound, highlightedElectorates, leftMajorityPath };
+  const topBelowThreshold = computeTopBelowThreshold(partyVote, allElectorates);
+
+  return { groups, compound, highlightedElectorates, leftMajorityPath, topBelowThreshold };
+}
+
+/** The illustrative shares of TOP's vote going to the left bloc, as asked
+ * for: the rest goes to the right bloc. */
+export const TOP_LEFT_SHARES = [0.5, 0.6, 0.7, 0.8] as const;
+
+/** TOP's party vote taken out (so it wins no seats), with `leftShare` (0-1)
+ * of it given to the left bloc and the rest to the right bloc -- or, with
+ * `leftShare` null, wasted (counted for nobody). Within each bloc the
+ * votes are split by each party's current share of that bloc's vote. */
+export function redistributeTopVote(
+  partyVote: Partial<Record<PartyCode, number>>,
+  leftShare: number | null
+): Partial<Record<PartyCode, number>> {
+  const topVote = partyVote.TOP ?? 0;
+  const result: Partial<Record<PartyCode, number>> = { ...partyVote };
+  delete result.TOP;
+  if (leftShare === null) return result;
+  const left = BLOCS.find((b) => b.key === "LEFT")!.members;
+  const right = BLOCS.find((b) => b.key === "RIGHT")!.members;
+  const give = (members: PartyCode[], amount: number) => {
+    const total = members.reduce((sum, p) => sum + (partyVote[p] ?? 0), 0);
+    for (const p of members) {
+      const share = total > 0 ? (partyVote[p] ?? 0) / total : 1 / members.length;
+      result[p] = (partyVote[p] ?? 0) + amount * share;
+    }
+  };
+  give(left, topVote * leftShare);
+  give(right, topVote * (1 - leftShare));
+  return result;
+}
+
+function rightGoverns(seats: SeatResult[]): boolean {
+  return (computeBlocSeats(seats).RIGHT ?? 0) >= majorityThreshold(seats);
+}
+
+export function computeTopBelowThreshold(
+  partyVote: Partial<Record<PartyCode, number>>,
+  allElectorates: ElectorateResultRow[]
+): ScenarioGroup | null {
+  const topVote = partyVote.TOP;
+  if (topVote === undefined || topVote <= 0) return null;
+  const electorateSeats = electorateSeatMap(allElectorates);
+  const seatsWith = (leftShare: number | null) => seatsFor(redistributeTopVote(partyVote, leftShare), electorateSeats);
+
+  const steps: ScenarioStep[] = [
+    stepFrom("TOP misses 5%, its votes wasted", seatsWith(null)),
+    ...TOP_LEFT_SHARES.map((share) =>
+      stepFrom(
+        `TOP misses 5%, ${Math.round(share * 100)}% of its votes go left, ${Math.round((1 - share) * 100)}% right`,
+        seatsWith(share)
+      )
+    ),
+  ];
+
+  // The smallest whole-percent share of TOP's vote going left at which the
+  // right bloc no longer governs alone (if any).
+  let tippingPct: number | null = null;
+  for (let pct = 0; pct <= 100; pct++) {
+    if (!rightGoverns(seatsWith(pct / 100))) {
+      tippingPct = pct;
+      break;
+    }
+  }
+  if (tippingPct !== null && !TOP_LEFT_SHARES.some((s) => Math.round(s * 100) === tippingPct)) {
+    steps.push(
+      stepFrom(
+        `TOP misses 5%, ${tippingPct}% of its votes go left -- the smallest share at which the right loses its majority`,
+        seatsWith(tippingPct / 100)
+      )
+    );
+  }
+
+  const tippingText =
+    tippingPct === null
+      ? "Even if every TOP vote went to the left, the right bloc would still govern alone."
+      : tippingPct === 0
+        ? "Without TOP, the right bloc doesn't reach a majority even when it gets all of TOP's votes."
+        : `The right bloc keeps a majority until about ${tippingPct}% of TOP's votes go to the left.`;
+
+  const natOverhang = seatsWith(1).find((r) => r.code === "NAT")?.overhang ?? false;
+  const natText = natOverhang
+    ? ` National's ${electorateSeats.NAT ?? 0} electorates already give it more seats than its share of the vote, so extra right-bloc votes mostly help ACT and NZ First.`
+    : "";
+
+  return {
+    key: "top-below-threshold",
+    title: "What if TOP had missed the 5% threshold?",
+    mechanism: `A what-if, not a special-votes projection: TOP has ${topVote.toFixed(1)}% of the party vote and no electorate, so below 5% it would win no seats at all. Its votes are then either wasted (counted for no one, so every other party's share of the seats grows), or treated as if those voters had backed another party instead: the share shown goes to Labour, the Greens and Te Pāti Māori, the rest to National, ACT and NZ First, split within each bloc by each party's current vote.${natText} ${tippingText}`,
+    steps,
+    electorates: [],
+  };
 }
