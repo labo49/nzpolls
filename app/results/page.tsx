@@ -179,12 +179,20 @@ export default function ResultsPage() {
 
       {topBelowThreshold && (
         <section className="mb-10">
-          <h2
+          <h1
             id="top-below-threshold"
-            className="mb-3 scroll-mt-20 text-xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50"
+            className="group mb-3 scroll-mt-20 text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50 sm:text-3xl"
           >
-            {topBelowThreshold.title}
-          </h2>
+            <a href="#top-below-threshold" className="hover:underline focus-visible:underline">
+              {topBelowThreshold.title}
+              <span
+                aria-hidden="true"
+                className="ml-2 text-neutral-400 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 dark:text-neutral-500"
+              >
+                #
+              </span>
+            </a>
+          </h1>
           <ScenarioGroupSection group={topBelowThreshold} baseline={baselineStep} showTitle={false} />
         </section>
       )}
