@@ -32,7 +32,21 @@ export function stripFootnotes(text: string): string {
  * silently split one pollster into two entries in every pollster-filter UI
  * on the site. */
 export function normalizePollsterName(name: string): string {
-  return name.replace(/-/g, "–").replace(/^(\d+)(?=[A-Za-z])/, "$1 ");
+  return stripCitationNoise(name)
+    .replace(/-/g, "–")
+    .replace(/^(\d+)(?=[A-Za-z])/, "$1 ");
+}
+
+/** Removes link annotations Wikipedia sometimes leaves inside a pollster
+ * cell, e.g. "Talbot Mills (subscription required) Archived 2026-08-14 at
+ * the Wayback Machine" -> "Talbot Mills". Without this, one house is split
+ * into several pollsters (one per archived link). */
+function stripCitationNoise(name: string): string {
+  return name
+    .replace(/\s*\(subscription required\)/gi, "")
+    .replace(/\s*Archived\b.*?\bat the Wayback Machine/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function parseNumber(raw: string): number | null {

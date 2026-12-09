@@ -1,6 +1,6 @@
 import { PARTIES } from "@/lib/parties";
 import { isElectionResult } from "@/lib/pollOfPolls";
-import { getReliability, TIER_COLOR, TIER_LABEL } from "@/lib/reliability";
+import { describeReliability, getReliability, TIER_COLOR } from "@/lib/reliability";
 import type { Poll } from "@/lib/types";
 
 function formatDate(iso: string): string {
@@ -30,10 +30,7 @@ export default function PollsTable({ polls }: { polls: Poll[] }) {
             const isResult = isElectionResult(poll);
             const reliability = getReliability(poll.pollster);
             const dotColor = TIER_COLOR[reliability.tier];
-            const dotTitle =
-              reliability.meanAbsError !== undefined
-                ? `${TIER_LABEL[reliability.tier]} — avg. ${reliability.meanAbsError}pp off the actual 2023 result`
-                : TIER_LABEL[reliability.tier];
+            const dotTitle = describeReliability(reliability);
             return (
               <tr
                 key={`${poll.date}-${poll.pollster}`}

@@ -31,7 +31,7 @@ const OUTGOING_PARLIAMENT_SEATS: Partial<Record<PartyCode, number>> = {
 
 export const metadata = pageMetadata(
   "2026 Election Result",
-  "The preliminary 2026 general election result -- ordinary votes only, before special votes are counted -- with scenarios for how close electorates and party-vote shifts could swing the overall outcome.",
+  "The official 2026 New Zealand general election result -- party vote, seats and electorates -- with scenarios for how close electorates, party-vote shifts and TOP missing the threshold would change the outcome.",
   "/results"
 );
 
@@ -45,6 +45,9 @@ export default function ResultsPage() {
     electorates: ElectorateResultRow[];
   };
 
+  const official = !data.preliminary;
+  const resultName = official ? "official result" : "preliminary result";
+
   const baselineSeats = computeBaselineSeats(data.partyVote.results, data.electorates);
   const baseline = {
     seats: baselineSeats,
@@ -52,7 +55,7 @@ export default function ResultsPage() {
     majorityThreshold: majorityThreshold(baselineSeats),
   };
   const baselineStep = {
-    label: "Today's real preliminary result (no change)",
+    label: `The ${resultName} (no change)`,
     seats: baselineSeats,
     houseSize: baseline.houseSize,
     majorityThreshold: baseline.majorityThreshold,
@@ -99,9 +102,17 @@ export default function ResultsPage() {
           2026 Election Result
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm text-neutral-600 dark:text-neutral-400">
-          Preliminary result &mdash; ordinary votes only ({data.electorates.length} of {TOTAL_ELECTORATES} electorates
-          declared). Special votes (historically 15&ndash;20% of the total) aren&apos;t counted yet; the Electoral
-          Commission declares the official result on {officialDate}.
+          {official ? (
+            <>
+              Official result, including special votes, declared by the Electoral Commission on {officialDate}.
+            </>
+          ) : (
+            <>
+              Preliminary result &mdash; ordinary votes only ({data.electorates.length} of {TOTAL_ELECTORATES}{" "}
+              electorates declared). Special votes (historically 15&ndash;20% of the total) aren&apos;t counted yet;
+              the Electoral Commission declares the official result on {officialDate}.
+            </>
+          )}
         </p>
       </header>
 
@@ -114,7 +125,7 @@ export default function ResultsPage() {
 
       <section className="mb-10">
         <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-          Seats (current preliminary result)
+          Seats ({official ? "official result" : "current preliminary result"})
         </h2>
         <div className="grid gap-6 sm:grid-cols-[1fr_280px]">
           <div>
@@ -129,14 +140,14 @@ export default function ResultsPage() {
             majority={baseline.majorityThreshold}
             footnote={
               <>
-                Bloc seats (out of {baseline.houseSize}) from today&apos;s real preliminary result above, using New
+                Bloc seats (out of {baseline.houseSize}) from the {resultName} above, using New
                 Zealand&apos;s modified Sainte-Laguë MMP allocation &mdash; not a poll-based projection.
               </>
             }
           />
         </div>
         <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-          Modified Sainte-Laguë allocation over the real preliminary party vote and electorate wins above &mdash; not a
+          Modified Sainte-Laguë allocation over the {official ? "official" : "real preliminary"} party vote and electorate wins above &mdash; not a
           poll-based estimate. * marks an overhang seat. 2023 is each party&apos;s seat count in the outgoing
           Parliament, for comparison. {missingCount} electorate{missingCount === 1 ? "" : "s"} not yet reported
           {missingNote ? ` (${missingNote})` : ""} is excluded until it declares.
@@ -148,8 +159,17 @@ export default function ResultsPage() {
           id="scenarios"
           className="mb-3 scroll-mt-20 text-xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50"
         >
-          Scenarios: how the special votes could change the outcome
+          {official
+            ? "Scenarios: how the special votes could have changed the outcome"
+            : "Scenarios: how the special votes could change the outcome"}
         </h2>
+        {official && (
+          <p className="mb-3 max-w-2xl rounded-md border border-black/10 px-3 py-2 text-sm text-neutral-700 dark:border-white/10 dark:text-neutral-300">
+            These scenarios were written before the official count, to show what the special votes might change. The
+            official result is now in, so the rows below are worked out from it and kept for reference; the text in
+            this section still describes the count as it stood before special votes were added.
+          </p>
+        )}
         <p className="mb-5 max-w-2xl text-sm text-neutral-600 dark:text-neutral-400">
           All 71 electorates&apos; ordinary votes are now in &mdash; {nationalTurnout.votes.toLocaleString()} of{" "}
           {nationalTurnout.enrolled.toLocaleString()} enrolled voters ({nationalTurnout.percSoFar.toFixed(1)}%). What&apos;s
@@ -219,8 +239,10 @@ export default function ResultsPage() {
           >
             Wikipedia &mdash; Results of the 2026 New Zealand general election
           </a>
-          . Last refreshed {fetchedAt}. This page will keep updating as more electorates are declared and as special
-          votes are counted, through the official declaration on {officialDate}.
+          . Last refreshed {fetchedAt}.
+          {official
+            ? ` Official result declared ${officialDate}.`
+            : ` This page will keep updating as more electorates are declared and as special votes are counted, through the official declaration on ${officialDate}.`}
         </p>
         <CreatedByLine />
       </footer>
