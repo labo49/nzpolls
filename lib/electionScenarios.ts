@@ -530,7 +530,7 @@ export function computeElectionScenarios(
 
 /** The illustrative shares of TOP's vote going to the left bloc, as asked
  * for: the rest goes to the right bloc. */
-export const TOP_LEFT_SHARES = [0.5, 0.6, 0.7, 0.8] as const;
+export const TOP_LEFT_SHARES = [0.5, 0.6, 0.7, 0.8, 1] as const;
 
 /** TOP's party vote taken out (so it wins no seats), with `leftShare` (0-1)
  * of it given to the left bloc and the rest to the right bloc -- or, with
@@ -571,16 +571,6 @@ export function computeTopBelowThreshold(
   const electorateSeats = electorateSeatMap(allElectorates);
   const seatsWith = (leftShare: number | null) => seatsFor(redistributeTopVote(partyVote, leftShare), electorateSeats);
 
-  const steps: ScenarioStep[] = [
-    stepFrom("TOP misses 5%, its votes wasted", seatsWith(null)),
-    ...TOP_LEFT_SHARES.map((share) =>
-      stepFrom(
-        `TOP misses 5%, ${Math.round(share * 100)}% of its votes go left, ${Math.round((1 - share) * 100)}% right`,
-        seatsWith(share)
-      )
-    ),
-  ];
-
   // The smallest whole-percent share of TOP's vote going left at which the
   // right bloc no longer governs alone (if any).
   let tippingPct: number | null = null;
@@ -590,14 +580,21 @@ export function computeTopBelowThreshold(
       break;
     }
   }
-  if (tippingPct !== null && !TOP_LEFT_SHARES.some((s) => Math.round(s * 100) === tippingPct)) {
-    steps.push(
-      stepFrom(
-        `TOP misses 5%, ${tippingPct}% of its votes go left -- the smallest share at which the right loses its majority`,
-        seatsWith(tippingPct / 100)
-      )
-    );
-  }
+
+  // The illustrative shares plus the tipping point (if it isn't already one
+  // of them), lowest first.
+  const percents = TOP_LEFT_SHARES.map((share) => Math.round(share * 100));
+  if (tippingPct !== null && !percents.includes(tippingPct)) percents.push(tippingPct);
+  percents.sort((a, b) => a - b);
+
+  const steps: ScenarioStep[] = [
+    stepFrom("TOP misses 5%, its votes wasted", seatsWith(null)),
+    ...percents.map((pct) => {
+      const split = pct === 100 ? "all of its votes go left" : `${pct}% of its votes go left, ${100 - pct}% right`;
+      const tipping = pct === tippingPct ? " -- the smallest share at which the right loses its majority" : "";
+      return stepFrom(`TOP misses 5%, ${split}${tipping}`, seatsWith(pct / 100));
+    }),
+  ];
 
   const tippingText =
     tippingPct === null
