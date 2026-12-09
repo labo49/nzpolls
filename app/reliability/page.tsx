@@ -1,15 +1,17 @@
+import Accuracy2026Section from "@/components/Accuracy2026Section";
 import ColorBadge from "@/components/ColorBadge";
 import CreatedByLine from "@/components/CreatedByLine";
 import PartyDot from "@/components/PartyDot";
 import { PARTY_BY_CODE } from "@/lib/parties";
-import { getReliability, TIER_COLOR, TIER_LABEL } from "@/lib/reliability";
+import { computeAccuracy2026 } from "@/lib/accuracy2026";
+import { classify, TIER_COLOR } from "@/lib/reliability";
 import { pageMetadata } from "@/lib/site";
 import accuracyData from "@/data/pollsterAccuracy.json";
 import type { PollsterAccuracyData } from "@/lib/pollsterAccuracyTypes";
 
 export const metadata = pageMetadata(
   "Pollster Reliability",
-  "Why each pollster is rated high, moderate, or lower accuracy: their final poll before the 2023 election, compared party-by-party against the actual 2023 result.",
+  "How accurate each New Zealand pollster was: their final poll before the 2026 and 2023 elections, compared party by party with the actual result.",
   "/reliability"
 );
 
@@ -19,6 +21,7 @@ function formatDate(iso: string): string {
 
 export default function ReliabilityPage() {
   const data = accuracyData as PollsterAccuracyData;
+  const accuracy2026 = computeAccuracy2026();
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6">
@@ -27,14 +30,28 @@ export default function ReliabilityPage() {
           Pollster Reliability
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm text-neutral-600 dark:text-neutral-400">
-          {data.methodology}
+          Each pollster&apos;s final poll before an election, compared party by party with the actual result. The
+          accuracy badges across the site use a pollster&apos;s 2026 score, or its 2023 score if it had no final poll
+          close enough to the 2026 election.
         </p>
       </header>
 
+      {accuracy2026 && <Accuracy2026Section data={accuracy2026} />}
+
+      <h2
+        id="accuracy-2023"
+        className="mb-2 scroll-mt-20 text-xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-50"
+      >
+        <a href="#accuracy-2023" className="hover:underline focus-visible:underline">
+          2023 election: party by party
+        </a>
+      </h2>
+      <p className="mb-4 max-w-2xl text-sm text-neutral-600 dark:text-neutral-400">{data.methodology}</p>
+
       <section className="mb-8 rounded-lg border border-black/10 px-4 py-3 dark:border-white/10">
-        <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
           Actual {new Date(data.referenceElection).getFullYear()} election result (the reference point)
-        </h2>
+        </h3>
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
           {Object.entries(data.actualResult).map(([code, pct]) => {
             const party = PARTY_BY_CODE[code as keyof typeof PARTY_BY_CODE];
@@ -50,13 +67,13 @@ export default function ReliabilityPage() {
 
       <section className="space-y-4">
         {data.ratings.map((rating) => {
-          const reliability = getReliability(rating.pollster);
-          const dotColor = TIER_COLOR[reliability.tier];
+          const tier = classify(rating.meanAbsError);
+          const dotColor = TIER_COLOR[tier];
           return (
             <div key={rating.pollster} className="rounded-lg border border-black/10 p-4 dark:border-white/10">
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-medium text-neutral-900 dark:text-neutral-100">{rating.pollster}</h3>
-                <ColorBadge color={dotColor}>{TIER_LABEL[reliability.tier]}</ColorBadge>
+                <ColorBadge color={dotColor}>{`${tier[0].toUpperCase()}${tier.slice(1)} accuracy in 2023`}</ColorBadge>
               </div>
               <p className="mb-3 text-xs text-neutral-500 dark:text-neutral-400">
                 Final poll before the 2023 election:{" "}
@@ -114,9 +131,9 @@ export default function ReliabilityPage() {
 
       {data.omitted.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-            Not yet rated
-          </h2>
+          <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            Not rated on 2023
+          </h3>
           <div className="space-y-2">
             {data.omitted.map((o) => (
               <div key={o.pollster} className="rounded-lg border border-black/10 p-3 text-sm dark:border-white/10">
@@ -140,8 +157,16 @@ export default function ReliabilityPage() {
           >
             Wikipedia &mdash; Opinion polling for the 2023 New Zealand general election
           </a>
-          . This is a one-off historical calibration against a fixed reference point, not part of the daily
-          refresh &mdash; it&apos;s only re-run if the tracked pollster roster changes.
+          . The 2026 scores are worked out from this site&apos;s own poll data and the official 2026 result (
+          <a
+            href="https://en.wikipedia.org/wiki/Results_of_the_2026_New_Zealand_general_election"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-500 dark:decoration-neutral-600"
+          >
+            Wikipedia &mdash; Results of the 2026 New Zealand general election
+          </a>
+          ).
         </p>
         <CreatedByLine />
       </footer>

@@ -45,10 +45,10 @@ async function main() {
       {
         fetchedAt: new Date().toISOString(),
         source: `https://en.wikipedia.org/wiki/${WIKI_PAGE}`,
-        // Per the page's own "Release of results" note: ordinary votes
-        // only, special votes (~15-20% of the total, historically) still
-        // to come by the 27 Nov 2026 official declaration.
-        preliminary: true,
+        // The page's party-vote table is captioned "(official count)" once
+        // the Electoral Commission has declared the result (27 Nov 2026);
+        // before that it held the preliminary, ordinary-votes-only count.
+        preliminary: !/\(official count\)/i.test(html),
         officialDeclarationDate: "2026-11-27",
         partyVote,
         electorates: electorateRows,
@@ -59,7 +59,7 @@ async function main() {
     "utf-8"
   );
   console.log(
-    `Wrote preliminary results: ${electorateRows.length} of 71 electorates, national party vote for ${
+    `Wrote ${/\(official count\)/i.test(html) ? "official" : "preliminary"} results: ${electorateRows.length} of 71 electorates, national party vote for ${
       Object.keys(partyVote.results).length
     } parties.`
   );

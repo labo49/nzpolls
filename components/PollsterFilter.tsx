@@ -1,7 +1,7 @@
 "use client";
 
 import ActionButton from "@/components/ActionButton";
-import { getReliability, TIER_COLOR, TIER_LABEL } from "@/lib/reliability";
+import { describeReliability, getReliability, TIER_COLOR } from "@/lib/reliability";
 
 interface PollsterFilterProps {
   pollsters: string[];
@@ -44,10 +44,7 @@ export default function PollsterFilter({ pollsters, selected, onChange, mostReli
           const isOn = selected.has(pollster);
           const reliability = getReliability(pollster);
           const dotColor = TIER_COLOR[reliability.tier];
-          const title =
-            reliability.meanAbsError !== undefined
-              ? `${TIER_LABEL[reliability.tier]} — avg. ${reliability.meanAbsError}pp off the actual 2023 result`
-              : TIER_LABEL[reliability.tier];
+          const title = describeReliability(reliability);
           return (
             <button
               key={pollster}
