@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-22T01:11:40.492Z",
+  "fetchedAt": "2026-12-22T11:01:45.753Z",
   "source": "https://en.wikipedia.org/wiki/Results_of_the_2026_New_Zealand_general_election",
   "preliminary": false,
   "officialDeclarationDate": "2026-11-27",
@@ -131,7 +131,7 @@
       "seatType": "general",
       "winnerName": "Georgie Dansey",
       "winnerParty": "LAB",
-      "majority": 173,
+      "majority": 189,
       "runnerUpName": "Ryan Hamilton",
       "runnerUpParty": "NAT",
       "notional": false
@@ -561,7 +561,7 @@
       "seatType": "general",
       "winnerName": "Kieran McAnulty",
       "winnerParty": "LAB",
-      "majority": 81,
+      "majority": 71,
       "runnerUpName": "Mike Butterick",
       "runnerUpParty": "NAT",
       "notional": false
